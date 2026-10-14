@@ -26,6 +26,10 @@ other lm-sensors devices.
 - **Missing sensors are handled gracefully.** If a sensor disappears (for example the dGPU is
   switched off with envycontrol or a MUX switch), it is hidden on the panel but stays saved, and
   it shows up again when it comes back
+- **Separate desktop view:** on the desktop the widget is freely resizable and shows either a
+  **temperature graph** (history of all sensors with a legend, configurable length) or a
+  **zoomed-in gauge grid** (adjustable columns, gauges scale with the widget). In a panel it always
+  shows the compact gauges
 - In a panel the gauge scales to the panel thickness
 
 ## Requirements
@@ -72,6 +76,7 @@ systemctl --user restart plasma-plasmashell.service
 3. Configure it on these pages:
    - **Sensors:** tick the temperature sensors to show and edit their tags.
    - **Order:** move sensors up or down. First is left (horizontal panel) or top (vertical panel).
+   - **Desktop:** graph or grid view, graph history length, grid columns.
    - **Appearance:** display mode, tag position, spacing, colours, thresholds and range.
 
 Changes made on the *Sensors* page need **Apply** before they appear on the *Order* page.
@@ -122,13 +127,15 @@ Project layout:
 ```
 metadata.json                  plugin id: org.kde.thermalpeek
 contents/config/main.xml       settings schema
-contents/config/config.qml     config page list (Sensors, Order, Appearance)
+contents/config/config.qml     config page list (Sensors, Order, Desktop, Appearance)
 contents/ui/main.qml           layout of all sensors, panel handling
+contents/ui/DesktopView.qml    desktop card: graph or gauge grid
+contents/ui/TempChart.qml      history graph with legend
 contents/ui/SensorItem.qml     one sensor: level logic, tag and chosen gauge
 contents/ui/TempLabel.qml      temperature text
 contents/ui/Tags.js            automatic tag suggestions
 contents/ui/gauges/            CircleGauge, BarGauge, FireIcon
-contents/ui/config/            Sensors, Order and Appearance pages
+contents/ui/config/            Sensors, Order, Desktop and Appearance pages
 contents/icons/glyphs/         hardware glyphs for the icon mode (single-colour masks)
 contents/icons/                fire-1..5.svg (fire levels), order.svg (config page icon)
 docs/logo.svg                  project logo, also the widget icon

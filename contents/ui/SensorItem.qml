@@ -15,6 +15,7 @@ GridLayout {
     property string sensorIcon: "auto"
     property bool inPanel: false
     property real panelThickness: 0
+    property real sizeOverride: 0   // desktop grid: gauge size from the cell, 0 = use the configured size
 
     required property var cfg
     // Sensor missing (e.g. dGPU powered off): hide it completely; it stays saved in the config
@@ -43,6 +44,7 @@ GridLayout {
     // In a panel, leave room for the tag label above the gauge
     readonly property real labelH: (cfg.fontSize > 0 ? cfg.fontSize : Kirigami.Theme.defaultFont.pixelSize) * 1.3
     readonly property int px: {
+        if (sizeOverride > 0) return Math.round(sizeOverride);
         if (!(inPanel && panelThickness > 0)) return Math.round(cfg.gaugeSize);
         if (cfg.displayMode === "icon") {
             // use all the room the panel leaves after the temperature text and a stacked tag
