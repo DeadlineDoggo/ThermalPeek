@@ -10,6 +10,9 @@ gauge, top bar, progress line, fire icon (levels 1–5) or plain text.
 Sensors come from KSysGuard, so anything it can read works: CPU, GPU, NVMe/SSD drives, ACPI and
 other lm-sensors devices.
 
+> **Windows?** A port with the same gauges (tray icons, a floating bar and a desktop widget) lives
+> in [`windows/`](windows/README.md).
+
 ## Features
 - **6 display modes:** circle gauge, top bar, progress line, fire icon, hardware icon, text only
 - **Hardware icons:** CPU, GPU, NVMe, HDD, SSD, motherboard, bolt, unknown and point glyphs, picked

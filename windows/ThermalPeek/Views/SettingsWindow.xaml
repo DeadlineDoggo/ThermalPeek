@@ -1,0 +1,287 @@
+<Window x:Class="ThermalPeek.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:ThermalPeek.Views"
+        Title="Thermal Peek – Settings" Width="780" Height="640" MinWidth="560" MinHeight="420"
+        WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <v:HexBrushConverter x:Key="HexBrush" />
+        <BooleanToVisibilityConverter x:Key="BoolVis" />
+        <Style TargetType="TextBlock" x:Key="Label">
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,12,0" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Section">
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="0,16,0,6" />
+        </Style>
+        <Style TargetType="TextBlock" x:Key="Hint">
+            <Setter Property="Opacity" Value="0.7" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,6" />
+        </Style>
+        <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+            <Setter Property="Margin" Value="0,2" />
+        </Style>
+        <Style TargetType="TextBox" x:Key="Num" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Width" Value="90" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,3" />
+        </Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="MinWidth" Value="200" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="0,3" />
+            <Setter Property="SelectedValuePath" Value="Key" />
+            <Setter Property="DisplayMemberPath" Value="Value" />
+        </Style>
+    </Window.Resources>
+
+    <DockPanel Margin="12">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="OK" Width="96" IsDefault="True" Click="Ok_Click" Style="{DynamicResource AccentButtonStyle}" />
+            <Button Content="Apply" Width="96" Margin="8,0,0,0" Click="Apply_Click" />
+            <Button Content="Cancel" Width="96" Margin="8,0,0,0" IsCancel="True" />
+        </StackPanel>
+
+        <TabControl x:Name="Tabs">
+            <!-- ================= Sensors ================= -->
+            <TabItem Header="Sensors">
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
+                               Text="Tick the temperature sensors to show. Leave the tag empty to use the suggestion. Sensors that are missing right now (e.g. a switched-off dGPU) stay saved and come back when they reappear." />
+                    <Border DockPanel.Dock="Top" x:Name="AdminWarning" Padding="10,8" Margin="0,0,0,8" CornerRadius="4"
+                            Background="#33FFB300" Visibility="Collapsed">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Restart as administrator" Click="Elevate_Click" Margin="8,0,0,0" />
+                            <TextBlock TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Text="Running without administrator rights: CPU, drive and motherboard temperatures are not available." />
+                        </DockPanel>
+                    </Border>
+                    <DataGrid x:Name="SensorGrid" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                              HeadersVisibility="Column" GridLinesVisibility="None" SelectionMode="Single">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Show" Width="Auto" SortMemberPath="Show">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding Show, UpdateSourceTrigger=PropertyChanged}" HorizontalAlignment="Center" MinWidth="0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Hardware" Binding="{Binding Hardware}" IsReadOnly="True" Width="*" />
+                            <DataGridTextColumn Header="Sensor" Binding="{Binding Name}" IsReadOnly="True" Width="*" />
+                            <DataGridTextColumn Header="Now" Binding="{Binding Value}" IsReadOnly="True" Width="Auto" />
+                            <DataGridTemplateColumn Header="Tag" Width="110">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <TextBox x:Name="TagBox" Text="{Binding Tag, UpdateSourceTrigger=PropertyChanged}" MinWidth="0" />
+                                            <TextBlock Text="{Binding AutoTag}" Opacity="0.45" IsHitTestVisible="False" Margin="11,0,0,0" VerticalAlignment="Center"
+                                                       Visibility="{Binding TagEmpty, Converter={StaticResource BoolVis}}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="Icon" Width="130">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <ComboBox ItemsSource="{x:Static v:SettingsWindow.IconChoices}" SelectedValue="{Binding Icon, UpdateSourceTrigger=PropertyChanged}"
+                                                  MinWidth="0" HorizontalAlignment="Stretch" Margin="0" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- ================= Order ================= -->
+            <TabItem Header="Order">
+                <DockPanel Margin="0,8,0,0">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Hint}"
+                               Text="First is left in a horizontal bar (top in a vertical one) and the first series in the graph." />
+                    <StackPanel DockPanel.Dock="Right" Margin="8,0,0,0">
+                        <Button Content="Move up" Width="110" Click="Up_Click" />
+                        <Button Content="Move down" Width="110" Margin="0,8,0,0" Click="Down_Click" />
+                    </StackPanel>
+                    <ListBox x:Name="OrderList" DisplayMemberPath="OrderLabel" />
+                </DockPanel>
+            </TabItem>
+
+            <!-- ================= Appearance ================= -->
+            <TabItem Header="Appearance">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="4,0,16,12">
+                        <TextBlock Style="{StaticResource Section}" Text="Gauge" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Label}" Text="Display mode" />
+                            <ComboBox Grid.Column="1" x:Name="DisplayModeBox" SelectedValue="{Binding DisplayMode}" />
+                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Gauge size (px)" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding GaugeSize}" />
+                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Tag position" />
+                            <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal">
+                                <CheckBox Content="Show tag" IsChecked="{Binding ShowTag}" Margin="0,0,16,0" />
+                                <ComboBox x:Name="TagPositionBox" SelectedValue="{Binding TagPosition}" MinWidth="120" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="3" Style="{StaticResource Label}" Text="Spacing" />
+                            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource Label}" Text="between sensors" />
+                                <TextBox Style="{StaticResource Num}" Text="{Binding ItemSpacing}" Width="70" />
+                                <TextBlock Style="{StaticResource Label}" Text="tag ↔ gauge" Margin="16,0,12,0" />
+                                <TextBox Style="{StaticResource Num}" Text="{Binding TagSpacing}" Width="70" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="4" Style="{StaticResource Label}" Text="Temperature" />
+                            <StackPanel Grid.Row="4" Grid.Column="1" Orientation="Horizontal">
+                                <CheckBox Content="Show value" IsChecked="{Binding ShowTemp}" Margin="0,0,16,0" />
+                                <CheckBox Content="°F" IsChecked="{Binding Fahrenheit}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="5" Style="{StaticResource Label}" Text="Update every (s)" />
+                            <TextBox Grid.Row="5" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding UpdateRate}" />
+                            <TextBlock Grid.Row="6" Style="{StaticResource Label}" Text="Bar range (°C)" />
+                            <StackPanel Grid.Row="6" Grid.Column="1" Orientation="Horizontal">
+                                <TextBox Style="{StaticResource Num}" Text="{Binding MinTemp}" Width="70" />
+                                <TextBlock Text=" – " VerticalAlignment="Center" Margin="6,0" />
+                                <TextBox Style="{StaticResource Num}" Text="{Binding MaxTemp}" Width="70" />
+                            </StackPanel>
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource Section}" Text="Levels" />
+                        <TextBlock Style="{StaticResource Hint}" Text="4 thresholds (°C) split temperatures into 5 levels, each with its own colour. The fire icon uses the matching flame." />
+                        <ItemsControl x:Name="LevelRows">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Margin="0,2">
+                                        <TextBlock Text="{Binding Label}" Width="150" VerticalAlignment="Center" />
+                                        <Button Width="32" Height="32" Margin="0,0,6,0" Click="PickLevelColor_Click"
+                                                Background="{Binding Color, Converter={StaticResource HexBrush}}" />
+                                        <TextBox Text="{Binding Color, UpdateSourceTrigger=PropertyChanged}" Width="100" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Style="{StaticResource Label}" Text="Thresholds" Width="138" />
+                            <TextBox Style="{StaticResource Num}" Width="64" Text="{Binding Thresholds[0]}" />
+                            <TextBox Style="{StaticResource Num}" Width="64" Margin="6,3" Text="{Binding Thresholds[1]}" />
+                            <TextBox Style="{StaticResource Num}" Width="64" Text="{Binding Thresholds[2]}" />
+                            <TextBox Style="{StaticResource Num}" Width="64" Margin="6,3" Text="{Binding Thresholds[3]}" />
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource Section}" Text="Hardware icon mode" />
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="150" /><ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Label}" Text="Icon colour" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Button Width="32" Height="32" Margin="0,0,6,0" Click="PickColor_Click" Tag="{Binding ElementName=IconColorBox}"
+                                        Background="{Binding Text, ElementName=IconColorBox, Converter={StaticResource HexBrush}}" />
+                                <TextBox x:Name="IconColorBox" Width="100" Text="{Binding IconColor, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Fill colour" />
+                            <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,4">
+                                <ComboBox x:Name="FillModeBox" SelectedValue="{Binding FillColorMode}" MinWidth="140" Margin="0,0,8,0" />
+                                <Button Width="32" Height="32" Margin="0,0,6,0" Click="PickColor_Click" Tag="{Binding ElementName=FillColorBox}"
+                                        Background="{Binding Text, ElementName=FillColorBox, Converter={StaticResource HexBrush}}" />
+                                <TextBox x:Name="FillColorBox" Width="100" Text="{Binding FillColor, UpdateSourceTrigger=PropertyChanged}" />
+                            </StackPanel>
+                            <TextBlock Grid.Row="2" Style="{StaticResource Label}" Text="Fill direction" />
+                            <ComboBox Grid.Row="2" Grid.Column="1" x:Name="FillDirectionBox" SelectedValue="{Binding FillDirection}" />
+                        </Grid>
+
+                        <TextBlock Style="{StaticResource Section}" Text="Text" />
+                        <StackPanel Orientation="Horizontal">
+                            <CheckBox Content="Custom text colour" IsChecked="{Binding UseCustomTextColor}" Margin="0,0,12,0" />
+                            <Button Width="32" Height="32" Margin="0,0,6,0" Click="PickColor_Click" Tag="{Binding ElementName=TextColorBox}"
+                                    Background="{Binding Text, ElementName=TextColorBox, Converter={StaticResource HexBrush}}" />
+                            <TextBox x:Name="TextColorBox" Width="100" Text="{Binding TextColor, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                            <TextBlock Style="{StaticResource Label}" Text="Font size (px, 0 = default)" />
+                            <TextBox Style="{StaticResource Num}" Text="{Binding FontSize}" />
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ================= Desktop ================= -->
+            <TabItem Header="Desktop">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="4,0,16,12">
+                        <TextBlock Style="{StaticResource Section}" Text="Desktop widget" />
+                        <CheckBox Content="Show the desktop widget" IsChecked="{Binding ShowDesktop}" />
+                        <CheckBox Content="Show title" IsChecked="{Binding ShowTitle}" />
+                        <CheckBox Content="Lock position and size" IsChecked="{Binding DesktopLocked}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4">
+                            <TextBlock Style="{StaticResource Label}" Text="View" />
+                            <ComboBox x:Name="DesktopModeBox" SelectedValue="{Binding DesktopMode}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Label}" Text="Background opacity (%)" />
+                            <Slider Width="200" Minimum="0" Maximum="100" Value="{Binding DesktopOpacity}" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center" />
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource Section}" Text="Graph" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Label}" Text="History length (minutes)" />
+                            <TextBox Style="{StaticResource Num}" Text="{Binding GraphMinutes}" />
+                        </StackPanel>
+                        <CheckBox Content="Fill under the lines" IsChecked="{Binding GraphFill}" />
+
+                        <TextBlock Style="{StaticResource Section}" Text="Gauge grid" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Label}" Text="Columns (0 = automatic)" />
+                            <TextBox Style="{StaticResource Num}" Text="{Binding GridColumns}" />
+                        </StackPanel>
+                        <CheckBox Content="Scale gauges with the widget" IsChecked="{Binding ScaleGauges}" />
+                        <CheckBox Content="Show sensor names" IsChecked="{Binding ShowName}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- ================= Windows ================= -->
+            <TabItem Header="Windows">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="4,0,16,12">
+                        <TextBlock Style="{StaticResource Section}" Text="Notification area (tray)" />
+                        <CheckBox Content="One tray icon per sensor" IsChecked="{Binding TrayIcons}" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4">
+                            <TextBlock Style="{StaticResource Label}" Text="Tray icon style" />
+                            <ComboBox x:Name="TrayModeBox" SelectedValue="{Binding TrayMode}" />
+                        </StackPanel>
+                        <CheckBox Content="Dark background plate (better contrast on a light taskbar)" IsChecked="{Binding TrayBackground}" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="New tray icons start hidden in the overflow (^). To keep them visible: Settings → Personalization → Taskbar → Other system tray icons → turn on ThermalPeek, or drag them onto the taskbar." />
+
+                        <TextBlock Style="{StaticResource Section}" Text="Floating bar" />
+                        <CheckBox Content="Show the floating bar" IsChecked="{Binding ShowBar}" />
+                        <CheckBox Content="Vertical" IsChecked="{Binding BarVertical}" />
+                        <CheckBox Content="Always on top" IsChecked="{Binding BarTopmost}" />
+                        <CheckBox Content="Lock position" IsChecked="{Binding BarLocked}" />
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Label}" Text="Background opacity (%)" />
+                            <Slider Width="200" Minimum="0" Maximum="100" Value="{Binding BarOpacity}" IsSnapToTickEnabled="True" TickFrequency="5" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Hint}" Text="Drag the bar with the left mouse button; right-click it for options." />
+
+                        <TextBlock Style="{StaticResource Section}" Text="Startup" />
+                        <CheckBox x:Name="AutostartBox" Content="Start Thermal Peek when I sign in (with administrator rights, no UAC prompt)" />
+                        <TextBlock x:Name="AutostartHint" Style="{StaticResource Hint}" Visibility="Collapsed"
+                                   Text="Changing autostart needs administrator rights. Restart Thermal Peek as administrator first." />
+                        <TextBlock Style="{StaticResource Hint}" x:Name="SettingsPath" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>
