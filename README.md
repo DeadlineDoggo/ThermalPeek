@@ -30,6 +30,9 @@ other lm-sensors devices.
   **temperature graph** (history of all sensors with a legend, configurable length) or a
   **zoomed-in gauge grid** (adjustable columns, gauges scale with the widget). In a panel it always
   shows the compact gauges
+- **Opt-in journal logging:** sensors at or above a limit (default 90 °C) are written to the system
+  journal immediately, then repeatedly while hot, and once when back to normal
+  (`journalctl -t thermalpeek`)
 - In a panel the gauge scales to the panel thickness
 
 ## Requirements
@@ -77,6 +80,7 @@ systemctl --user restart plasma-plasmashell.service
    - **Sensors:** tick the temperature sensors to show and edit their tags.
    - **Order:** move sensors up or down. First is left (horizontal panel) or top (vertical panel).
    - **Desktop:** graph or grid view, graph history length, grid columns.
+   - **Logging:** opt in to journal entries for dangerous temperatures (limit and repeat interval).
    - **Appearance:** display mode, tag position, spacing, colours, thresholds and range.
 
 Changes made on the *Sensors* page need **Apply** before they appear on the *Order* page.
@@ -115,6 +119,17 @@ Hover the widget to see the full sensor names.
 - **Bar range:** the temperature at which a bar or circle is empty and full.
 - **Update rate:** how often values refresh, in seconds.
 
+## Journal logging
+Enable it on the *Logging* page. While a sensor is at or above the limit it logs a warning at once,
+then again every repeat interval, and a notice when it drops 2 °C below the limit:
+
+```bash
+journalctl -t thermalpeek            # all entries
+journalctl -t thermalpeek -p warning -f   # follow only alerts
+```
+
+It runs `logger` (util-linux) and only works while the widget is loaded.
+
 ## Development
 Test without installing (needs `plasma-sdk`):
 
@@ -133,6 +148,7 @@ contents/ui/DesktopView.qml    desktop card: graph or gauge grid
 contents/ui/TempChart.qml      history graph with legend
 contents/ui/SensorItem.qml     one sensor: level logic, tag and chosen gauge
 contents/ui/TempLabel.qml      temperature text
+contents/ui/TempLogger.qml     journal logging of one sensor above the limit
 contents/ui/Tags.js            automatic tag suggestions
 contents/ui/gauges/            CircleGauge, BarGauge, FireIcon
 contents/ui/config/            Sensors, Order, Desktop and Appearance pages
