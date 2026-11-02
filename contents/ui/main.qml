@@ -4,6 +4,7 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
+import org.kde.plasma.plasma5support as P5Support
 
 PlasmoidItem {
     id: root
@@ -20,6 +21,29 @@ PlasmoidItem {
 
     // Panel thickness comes from the panel itself (root), never from our own content: no size loop.
     readonly property real thickness: horizontal ? root.height : root.width
+
+    // ---- opt-in journal logging of dangerous temperatures (see TempLogger.qml) ----
+    property int logSeq: 0
+    P5Support.DataSource {
+        id: shell
+        engine: "executable"
+        onNewData: (source) => disconnectSource(source)
+    }
+    function logToJournal(priority, message) {
+        const q = s => "'" + String(s).replace(/'/g, "'\\''") + "'";
+        // the trailing comment keeps each command string unique so the engine runs it again
+        shell.connectSource("logger -t thermalpeek -p " + priority + " -- " + q(message) + " #" + (++logSeq));
+    }
+    Repeater {
+        model: Plasmoid.configuration.logEnabled ? root.sensors : []
+        TempLogger {
+            required property var modelData
+            sensorId: modelData.sensorId
+            sensorName: modelData.name
+            cfg: Plasmoid.configuration
+            run: root.logToJournal
+        }
+    }
 
     fullRepresentation: Item {
         id: full
