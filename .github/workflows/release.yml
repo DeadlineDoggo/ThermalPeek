@@ -1,0 +1,69 @@
+# Builds the .plasmoid and the .deb/.rpm/Arch packages and attaches them to a release.
+# Runs on a pushed tag. An optional suffix (v1.0.0-alpha) stays in the names and is ignored for the logic:
+#   vX.Y.0  full release: a DRAFT (publish it by hand after reading the notes), marked Latest
+#   vX.Y.Z  (Z > 0) nightly: published at once as a pre-release
+# The tag must equal KPlugin.Version in metadata.json. Notes come from the commit messages.
+name: Release
+run-name: Release ${{ github.ref_name }}
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch: # manual run: builds everything as a workflow artifact, no release
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Check that the tag matches metadata.json
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(jq -r .KPlugin.Version metadata.json)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match KPlugin.Version $version in metadata.json"
+            exit 1
+          fi
+
+      - name: Build the .plasmoid and the packages
+        run: sh packaging/build-packages.sh "$(jq -r .KPlugin.Version metadata.json)" dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          if-no-files-found: error
+          path: dist/*
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the notes need the full history and the tags
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+
+      - name: Create the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && sha256sum * > SHA256SUMS)
+          DIST=dist sh .github/scripts/release-notes.sh "$GITHUB_REF_NAME" > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
+          # Full release = X.Y.0 (a suffix is ignored), otherwise a nightly.
+          base=${GITHUB_REF_NAME#v}; base=${base%%-*}
+          case "$base" in
+            *.*.0) flags="--draft --latest"; title="Thermal Peek ${GITHUB_REF_NAME#v}" ;;
+            *)     flags="--prerelease";     title="Thermal Peek ${GITHUB_REF_NAME#v} (nightly)" ;;
+          esac
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "$title" --notes-file RELEASE_NOTES.md $flags
