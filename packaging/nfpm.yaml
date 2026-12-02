@@ -1,0 +1,27 @@
+# One definition -> .deb, .rpm and Arch package. Run through packaging/build-packages.sh, which stages
+# the files under build/pkgroot first (nfpm does not expand variables in contents[].src).
+name: thermalpeek
+arch: all # QML only: "all" (deb), "noarch" (rpm), "any" (Arch)
+platform: linux
+version: ${VERSION}
+release: 1
+section: kde
+priority: optional
+maintainer: mr__kuko
+description: |
+  KDE Plasma 6 widget that shows system temperatures in the panel or on the desktop
+  as a circle gauge, bar, progress line, fire icon, hardware icon or text.
+homepage: https://github.com/DeadlineDoggo/ThermalPeek
+license: MIT
+
+# Same names on Debian/Ubuntu, Fedora/openSUSE and Arch.
+depends:
+  - plasma-workspace
+  - ksystemstats
+
+contents:
+  - src: build/pkgroot/plasmoid
+    dst: /usr/share/plasma/plasmoids/org.kde.thermalpeek
+    type: tree
+  - src: build/pkgroot/org.kde.thermalpeek.svg
+    dst: /usr/share/icons/hicolor/scalable/apps/org.kde.thermalpeek.svg
