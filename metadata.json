@@ -7,7 +7,7 @@
         "Category": "System Information",
         "Icon": "org.kde.thermalpeek",
         "Authors": [{ "Name": "mr__kuko" }],
-        "Version": "0.1.0",
+        "Version": "0.2.0",
         "License": "MIT"
     },
     "X-Plasma-API-Minimum-Version": "6.0",
