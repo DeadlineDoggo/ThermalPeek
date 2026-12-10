@@ -68,7 +68,7 @@ file() {
   printf '%s' "$1"
 }
 
-echo "A KDE Plasma 6 widget that shows system temperatures in your panel or on the desktop."
+echo "A KDE Plasma 6 widget that shows system temperatures in your panel or on the desktop, with a Windows port (tray icons, a floating bar and a desktop widget)."
 echo
 if [ $full = 0 ]; then
   echo "> **Nightly build.** Fresh from development, it may be rough around the edges. Full releases are the \`vX.Y.0\` ones."
@@ -78,17 +78,21 @@ fi
 cat <<EOF2
 ## Downloads
 
-Needs KDE Plasma 6.
-
 | System | File | Install |
 |---|---|---|
 | any Plasma 6 desktop | \`$(file "*.plasmoid")\` | Add Widgets → Get New Widgets → Install Widget From Local File, or \`kpackagetool6 -t Plasma/Applet -i thermalpeek-*.plasmoid\` (\`-u\` to update) |
 | Debian, Ubuntu | \`$(file "*.deb")\` | \`sudo apt install ./thermalpeek_*.deb\` |
 | Fedora, openSUSE | \`$(file "*.rpm")\` | \`sudo dnf install ./thermalpeek-*.rpm\` |
 | Arch Linux | \`$(file "*.pkg.tar.zst")\` | \`sudo pacman -U thermalpeek-*.pkg.tar.zst\` |
+| Windows 10/11 x64 | \`$(file "*-windows-x64.zip")\` | unzip anywhere and run \`ThermalPeek.exe\` (no .NET install needed) |
+| Windows 10/11 ARM64 | \`$(file "*-windows-arm64.zip")\` | the same, for ARM PCs |
 
-The packages install the widget for all users, together with its icon; with the \`.plasmoid\` install the icon as shown in the README.
-After installing, restart Plasma (\`systemctl --user restart plasma-plasmashell.service\`). Checksums are in \`SHA256SUMS\`.
+Linux needs KDE Plasma 6. The packages install the widget for all users, together with its icon; with the \`.plasmoid\` install the icon as shown in the README.
+After installing, restart Plasma (\`systemctl --user restart plasma-plasmashell.service\`).
+
+On Windows, CPU, drive and motherboard sensors need administrator rights (the app asks) and the [PawnIO](https://pawnio.eu/) driver (\`winget install namazso.PawnIO\`).
+
+Checksums are in \`SHA256SUMS\`.
 
 ## What's new
 

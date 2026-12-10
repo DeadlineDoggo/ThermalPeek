@@ -1,5 +1,6 @@
 # Checks on every push to main and every pull request: QML lint against a current Plasma 6,
-# metadata and config schema, and the release files built exactly as a release does.
+# metadata and config schema, the Windows app (warnings are errors), and the release files built
+# exactly as a release does.
 name: CI
 
 on:
@@ -44,5 +45,24 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: packages
+          if-no-files-found: error
+          path: dist/*
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Build the Windows zips
+        shell: bash
+        run: sh packaging/build-windows.sh "$(jq -r .KPlugin.Version metadata.json)" dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
           if-no-files-found: error
           path: dist/*

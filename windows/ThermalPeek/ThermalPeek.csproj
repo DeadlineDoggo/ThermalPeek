@@ -12,7 +12,8 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>ThermalPeek</AssemblyName>
     <RootNamespace>ThermalPeek</RootNamespace>
-    <Version>0.1.0</Version>
+    <!-- One version for the whole project: KPlugin.Version in metadata.json (the release tag checks it) -->
+    <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../metadata.json')), '(?&lt;="Version":\s*")[^"]+'))</Version>
     <Product>Thermal Peek</Product>
     <Authors>mr__kuko</Authors>
     <!-- WPF0001: Application.ThemeMode (Fluent look) is still flagged experimental.
