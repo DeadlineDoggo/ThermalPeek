@@ -57,6 +57,8 @@ public partial class SettingsWindow : Window
         AutostartBox.IsEnabled = SystemIntegration.IsAdmin;
         AutostartHint.Visibility = SystemIntegration.IsAdmin ? Visibility.Collapsed : Visibility.Visible;
         SettingsPath.Text = "Settings file: " + Settings.Store.FilePath;
+        LogFallbackHint.Text = "The ThermalPeek event source is registered the first time this runs with administrator rights. "
+            + "Until then entries go to " + TempLogger.FilePath;
     }
 
     // Every temperature sensor that exists now, plus saved ones that are missing at the moment
@@ -128,6 +130,10 @@ public partial class SettingsWindow : Window
         work.GaugeSize = Math.Clamp(work.GaugeSize, 12, 512);
         work.FontSize = Math.Clamp(work.FontSize, 0, 72);
         if (work.MaxTemp <= work.MinTemp) work.MaxTemp = work.MinTemp + 1;
+        work.LogThreshold = Math.Clamp(work.LogThreshold, 30, 150);
+        work.LogInterval = Math.Clamp(work.LogInterval, 5, 3600);
+        // register the event source now, while we may have the rights, not at the first hot moment
+        if (work.LogEnabled && SystemIntegration.IsAdmin) TempLogger.RegisterSource();
 
         // Window positions may have changed while this dialog was open
         var live = app.Settings;

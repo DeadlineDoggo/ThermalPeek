@@ -21,6 +21,7 @@ public partial class App : Application
     DesktopWindow? desktop;
     SettingsWindow? settingsWindow;
     readonly DispatcherTimer saveTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    readonly TempLogger logger = new();
     bool firstRun;
 
     public Settings Settings { get; private set; } = new();
@@ -77,6 +78,7 @@ public partial class App : Application
 
     void OnSensorsUpdated()
     {
+        logger.Check(Settings, Sensors.Current);
         if (firstRun)
         {
             firstRun = false;

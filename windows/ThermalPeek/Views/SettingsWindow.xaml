@@ -249,6 +249,35 @@
                 </ScrollViewer>
             </TabItem>
 
+            <!-- ================= Logging ================= -->
+            <TabItem Header="Logging">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="4,0,16,12">
+                        <TextBlock Style="{StaticResource Section}" Text="Dangerous temperatures" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="When enabled, every selected sensor at or above the limit is written to the Windows event log: immediately on the first occurrence, then repeatedly at the chosen interval, and once when it cools down." />
+                        <CheckBox Content="Log dangerous temperatures to the event log" IsChecked="{Binding LogEnabled}" />
+                        <Grid IsEnabled="{Binding LogEnabled}" Margin="0,4,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" /><ColumnDefinition />
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition /><RowDefinition />
+                            </Grid.RowDefinitions>
+                            <TextBlock Style="{StaticResource Label}" Text="Log at or above (°C)" />
+                            <TextBox Grid.Column="1" Style="{StaticResource Num}" Text="{Binding LogThreshold}" />
+                            <TextBlock Grid.Row="1" Style="{StaticResource Label}" Text="Repeat while hot, every (s)" />
+                            <TextBox Grid.Row="1" Grid.Column="1" Style="{StaticResource Num}" Text="{Binding LogInterval}" />
+                        </Grid>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,6"
+                                   Text="The limit is always in °C. Entries are in Event Viewer → Windows Logs → Application, source ThermalPeek (Warning when hot, Information when back to normal). Logging only runs while Thermal Peek is running." />
+                        <TextBox IsReadOnly="True" HorizontalAlignment="Left" FontFamily="Consolas" Margin="0,0,0,6"
+                                 Text="Get-WinEvent -FilterHashtable @{ LogName='Application'; ProviderName='ThermalPeek' }" />
+                        <TextBlock x:Name="LogFallbackHint" Style="{StaticResource Hint}" />
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
             <!-- ================= Windows ================= -->
             <TabItem Header="Windows">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">

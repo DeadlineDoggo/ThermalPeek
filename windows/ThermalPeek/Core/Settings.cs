@@ -44,6 +44,9 @@ public sealed class Settings
     public string TextColor { get; set; } = "#ffffff";
     public int FontSize { get; set; } = 0;                 // 0 = system default
     public int GaugeSize { get; set; } = 48;
+    public bool LogEnabled { get; set; } = false;          // log dangerous temperatures (event log)
+    public int LogThreshold { get; set; } = 90;            // °C, always Celsius
+    public int LogInterval { get; set; } = 60;             // s between entries while still hot
 
     // ---- Windows only ----
     public bool TrayIcons { get; set; } = true;            // one notification-area icon per sensor
@@ -112,6 +115,8 @@ public sealed class Settings
             if (s.LevelColors is not { Count: 5 }) s.LevelColors = d.LevelColors;
             s.Sensors ??= [];
             s.UpdateRate = Math.Max(1, s.UpdateRate);
+            s.LogThreshold = Math.Clamp(s.LogThreshold, 30, 150);
+            s.LogInterval = Math.Clamp(s.LogInterval, 5, 3600);
             return s;
         }
     }
