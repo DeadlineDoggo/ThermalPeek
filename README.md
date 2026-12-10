@@ -4,6 +4,9 @@
 
 # Thermal Peek
 
+[![CI](https://github.com/DeadlineDoggo/ThermalPeek/actions/workflows/ci.yml/badge.svg)](https://github.com/DeadlineDoggo/ThermalPeek/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/DeadlineDoggo/ThermalPeek?color=4c8&cacheSeconds=600)](https://github.com/DeadlineDoggo/ThermalPeek/releases)
+
 A KDE Plasma 6 widget that shows system temperatures in your panel (or on the desktop) as a circle
 gauge, top bar, progress line, fire icon (levels 1–5) or plain text.
 
@@ -33,6 +36,9 @@ other lm-sensors devices.
   **temperature graph** (history of all sensors with a legend, configurable length) or a
   **zoomed-in gauge grid** (adjustable columns, gauges scale with the widget). In a panel it always
   shows the compact gauges
+- **Opt-in journal logging:** sensors at or above a limit (default 90 °C) are written to the system
+  journal immediately, then repeatedly while hot, and once when back to normal
+  (`journalctl -t thermalpeek`)
 - In a panel the gauge scales to the panel thickness
 
 ## Requirements
@@ -41,6 +47,19 @@ other lm-sensors devices.
   data. NVIDIA GPU temperature needs `nvidia-utils`.
 
 ## Install
+Download from [Releases](https://github.com/DeadlineDoggo/ThermalPeek/releases):
+
+| System | Install |
+| --- | --- |
+| any Plasma 6 desktop | `kpackagetool6 -t Plasma/Applet -i thermalpeek-*.plasmoid` (`-u` to update), or *Add Widgets → Get New Widgets → Install Widget From Local File* |
+| Debian, Ubuntu | `sudo apt install ./thermalpeek_*.deb` |
+| Fedora, openSUSE | `sudo dnf install ./thermalpeek-*.rpm` |
+| Arch Linux | `sudo pacman -U thermalpeek-*.pkg.tar.zst` |
+
+The packages install the widget for all users together with its icon. Releases `vX.Y.0` are full
+releases, the others are nightly pre-releases.
+
+### From source
 From the project directory:
 
 ```bash
@@ -80,6 +99,7 @@ systemctl --user restart plasma-plasmashell.service
    - **Sensors:** tick the temperature sensors to show and edit their tags.
    - **Order:** move sensors up or down. First is left (horizontal panel) or top (vertical panel).
    - **Desktop:** graph or grid view, graph history length, grid columns.
+   - **Logging:** opt in to journal entries for dangerous temperatures (limit and repeat interval).
    - **Appearance:** display mode, tag position, spacing, colours, thresholds and range.
 
 Changes made on the *Sensors* page need **Apply** before they appear on the *Order* page.
@@ -118,6 +138,17 @@ Hover the widget to see the full sensor names.
 - **Bar range:** the temperature at which a bar or circle is empty and full.
 - **Update rate:** how often values refresh, in seconds.
 
+## Journal logging
+Enable it on the *Logging* page. While a sensor is at or above the limit it logs a warning at once,
+then again every repeat interval, and a notice when it drops 2 °C below the limit:
+
+```bash
+journalctl -t thermalpeek            # all entries
+journalctl -t thermalpeek -p warning -f   # follow only alerts
+```
+
+It runs `logger` (util-linux) and only works while the widget is loaded.
+
 ## Development
 Test without installing (needs `plasma-sdk`):
 
@@ -136,6 +167,7 @@ contents/ui/DesktopView.qml    desktop card: graph or gauge grid
 contents/ui/TempChart.qml      history graph with legend
 contents/ui/SensorItem.qml     one sensor: level logic, tag and chosen gauge
 contents/ui/TempLabel.qml      temperature text
+contents/ui/TempLogger.qml     journal logging of one sensor above the limit
 contents/ui/Tags.js            automatic tag suggestions
 contents/ui/gauges/            CircleGauge, BarGauge, FireIcon
 contents/ui/config/            Sensors, Order, Desktop and Appearance pages
@@ -143,7 +175,21 @@ contents/icons/glyphs/         hardware glyphs for the icon mode (single-colour 
 contents/icons/                fire-1..5.svg (fire levels), order.svg (config page icon)
 docs/logo.svg                  project logo, also the widget icon
 docs/banner.svg                README banner (banner.png is generated, git-ignored)
+packaging/                     .plasmoid and .deb/.rpm/Arch packages (nfpm)
+.github/                       CI, release workflow, release notes script
 ```
+
+### Releasing
+The version is `KPlugin.Version` in `metadata.json`; the release tag must match it.
+
+```bash
+# edit metadata.json -> "Version": "1.1.0"
+git commit -am "chore: release v1.1.0"
+git push origin main                       # wait for green CI
+git tag v1.1.0 && git push origin v1.1.0   # vX.Y.0: draft release, vX.Y.Z: nightly pre-release
+```
+
+Preview the notes: `sh .github/scripts/release-notes.sh v1.1.0 "" HEAD`.
 
 ## Roadmap
 - C++ QML plugin reading `/sys/class/hwmon`, `thermal_zone*`, NVML and `smartctl` (drives without

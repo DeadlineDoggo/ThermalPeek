@@ -1,0 +1,48 @@
+# Checks on every push to main and every pull request: QML lint against a current Plasma 6,
+# metadata and config schema, and the release files built exactly as a release does.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    # Arch has the newest Plasma 6, so every QML import resolves.
+    container: archlinux:latest
+    steps:
+      - name: Install Qt and the Plasma QML modules
+        run: |
+          pacman -Syu --noconfirm --needed git jq libxml2 qt6-declarative \
+            libplasma kirigami libksysguard plasma5support kcmutils kdeclarative kitemmodels
+
+      - uses: actions/checkout@v7
+
+      - name: metadata.json
+        run: |
+          jq -e '.KPlugin.Id == "org.kde.thermalpeek" and (.KPlugin.Version | test("^[0-9]+\\.[0-9]+\\.[0-9]+"))' metadata.json
+
+      - name: Config schema
+        run: xmllint --noout contents/config/main.xml
+
+      - name: qmllint
+        run: /usr/lib/qt6/bin/qmllint $(find contents -name '*.qml')
+
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the .plasmoid and the packages
+        run: sh packaging/build-packages.sh "$(jq -r .KPlugin.Version metadata.json)" dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          if-no-files-found: error
+          path: dist/*

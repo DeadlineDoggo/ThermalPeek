@@ -1,6 +1,10 @@
 # Generated from docs/banner.svg (used for the GitHub social preview)
 docs/banner.png
 
+# Release builds (packaging/build-packages.sh)
+build/
+dist/
+
 # Windows port build output
 windows/**/bin/
 windows/**/obj/

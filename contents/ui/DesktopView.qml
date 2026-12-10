@@ -70,8 +70,17 @@ Item {
                         Layout.fillHeight: true
                         Layout.preferredWidth: area.cellW
                         Layout.preferredHeight: area.cellH
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.margins: 3
+                            radius: Kirigami.Units.cornerRadius
+                            color: Qt.rgba(dv.fg.r, dv.fg.g, dv.fg.b, 0.05)
+                            border.width: 1
+                            border.color: Qt.rgba(dv.fg.r, dv.fg.g, dv.fg.b, 0.10)
+                        }
                         SensorItem {
                             anchors.centerIn: parent
+                            labelMaxWidth: Math.max(40, area.cellW - 16)
                             sensorId: modelData.sensorId
                             sensorName: modelData.name
                             sensorTag: modelData.tag ?? ""
