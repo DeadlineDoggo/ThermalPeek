@@ -13,6 +13,10 @@ gauge, top bar, progress line, fire icon (levels 1–5) or plain text.
 Sensors come from KSysGuard, so anything it can read works: CPU, GPU, NVMe/SSD drives, ACPI and
 other lm-sensors devices.
 
+**Windows 10/11** gets a port with the same gauges, tags, levels and settings: tray icons, a
+floating bar and a desktop widget, with sensors from LibreHardwareMonitor. See
+[`windows/README.md`](windows/README.md).
+
 ## Features
 - **6 display modes:** circle gauge, top bar, progress line, fire icon, hardware icon, text only
 - **Hardware icons:** CPU, GPU, NVMe, HDD, SSD, motherboard, bolt, unknown and point glyphs, picked
@@ -52,6 +56,7 @@ Download from [Releases](https://github.com/DeadlineDoggo/ThermalPeek/releases):
 | Debian, Ubuntu | `sudo apt install ./thermalpeek_*.deb` |
 | Fedora, openSUSE | `sudo dnf install ./thermalpeek-*.rpm` |
 | Arch Linux | `sudo pacman -U thermalpeek-*.pkg.tar.zst` |
+| Windows 10/11 | unzip `thermalpeek-*-windows-x64.zip` (or `-arm64`) and run `ThermalPeek.exe` |
 
 The packages install the widget for all users together with its icon. Releases `vX.Y.0` are full
 releases, the others are nightly pre-releases.
@@ -172,12 +177,14 @@ contents/icons/glyphs/         hardware glyphs for the icon mode (single-colour 
 contents/icons/                fire-1..5.svg (fire levels), order.svg (config page icon)
 docs/logo.svg                  project logo, also the widget icon
 docs/banner.svg                README banner (banner.png is generated, git-ignored)
-packaging/                     .plasmoid and .deb/.rpm/Arch packages (nfpm)
+packaging/                     .plasmoid and .deb/.rpm/Arch packages (nfpm), Windows zips
+windows/                       Windows port (WPF / .NET 10), see windows/README.md
 .github/                       CI, release workflow, release notes script
 ```
 
 ### Releasing
-The version is `KPlugin.Version` in `metadata.json`; the release tag must match it.
+The version is `KPlugin.Version` in `metadata.json`; the release tag must match it. The Windows
+app reads its version from there too.
 
 ```bash
 # edit metadata.json -> "Version": "1.1.0"

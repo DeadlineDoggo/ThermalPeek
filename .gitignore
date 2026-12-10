@@ -4,3 +4,10 @@ docs/banner.png
 # Release builds (packaging/build-packages.sh)
 build/
 dist/
+
+# Windows port build output
+windows/**/bin/
+windows/**/obj/
+windows/publish/
+*.user
+.vs/
