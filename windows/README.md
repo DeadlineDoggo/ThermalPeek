@@ -28,10 +28,17 @@ DDR5 memory, PSU and battery.
 - Light / dark theme follows Windows
 - Autostart at sign-in with administrator rights, without a UAC prompt (scheduled task)
 - Single instance: starting it again opens the settings
+- **Opt-in logging of dangerous temperatures** to the Windows event log, like the journal logging
+  of the Plasma widget
+
+## Install
+Download `thermalpeek-*-windows-x64.zip` (or `-arm64`) from
+[Releases](https://github.com/DeadlineDoggo/ThermalPeek/releases), unzip it anywhere and run
+`ThermalPeek.exe`. It is self-contained: no .NET runtime needed.
 
 ## Requirements
 - Windows 10 or 11, x64 or ARM64
-- [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (or the SDK to build it)
+- To build it: the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
 - **Administrator rights** for CPU, drive and motherboard sensors. Without them, mostly the GPU
   works. The app asks for elevation when it starts.
 - **[PawnIO](https://pawnio.eu/)** driver for CPU and motherboard sensors. LibreHardwareMonitor uses
@@ -51,11 +58,13 @@ dotnet build -c Release ThermalPeek
 During development `dotnet run --project ThermalPeek -- --no-elevate` starts it without the UAC
 prompt (limited sensors).
 
-A single self-contained exe that doesn't need the runtime installed:
+The release zips (self-contained single exe, x64 and ARM64), from the repository root in Git Bash:
 
-```powershell
-dotnet publish ThermalPeek -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o publish
+```bash
+sh packaging/build-windows.sh "$(jq -r .KPlugin.Version metadata.json)" dist
 ```
+
+The version comes from `KPlugin.Version` in `metadata.json`, shared with the Plasma widget.
 
 ### Command line
 | Option | Effect |
@@ -78,7 +87,9 @@ Settings pages:
 - **Order:** move sensors up and down. First is left in a horizontal bar, top in a vertical one.
 - **Appearance:** display mode, tag, spacing, levels and their colours, icon mode, text.
 - **Desktop:** desktop widget on or off, graph or grid, history length, columns.
-- **Windows:** tray icons and their style, floating bar, autostart.
+- **Logging:** opt in to event log entries for dangerous temperatures (limit and repeat interval).
+- **Windows:** tray icons and their style (tag as a separate icon before or after the value, fill
+  direction of the hardware icon), floating bar, autostart.
 
 ### Keeping tray icons visible
 New notification-area icons start hidden behind the `^` arrow. Turn them on in **Settings →
@@ -97,6 +108,19 @@ order changes.
 
 Drives are listed by model name, so you don't have to map device names like on Linux.
 
+## Logging dangerous temperatures
+Enable it on the *Logging* page. While a sensor is at or above the limit (default 90 °C) Thermal
+Peek writes a **Warning** at once, then again every repeat interval, and an **Information** entry
+when it drops 2 °C below the limit. Entries are in **Event Viewer → Windows Logs → Application**,
+source `ThermalPeek`, or in PowerShell:
+
+```powershell
+Get-WinEvent -FilterHashtable @{ LogName='Application'; ProviderName='ThermalPeek' }
+```
+
+The `ThermalPeek` event source is registered the first time Thermal Peek runs with administrator
+rights (the default). Without them the entries go to `%APPDATA%\ThermalPeek\temperatures.log`.
+
 ## Settings file
 `%APPDATA%\ThermalPeek\settings.json`. The keys are the same as in the Plasma widget's
 `contents/config/main.xml` (camelCase), plus Windows-only options at the end. Delete the file to
@@ -111,6 +135,7 @@ Core/Settings.cs             settings (port of main.xml) and the JSON store
 Core/SensorService.cs        LibreHardwareMonitor polling on a worker thread, history for the graph
 Core/Tags.cs                 automatic tags and icons (port of Tags.js)
 Core/SystemIntegration.cs    admin check, theme, autostart task
+Core/TempLogger.cs           event log logging of hot sensors (port of TempLogger.qml)
 Rendering/Shapes.cs          glyphs and fire icons (same SVG paths as contents/icons), arc and bar
 Rendering/Look.cs            level / colour / text logic, fonts, theme colours
 Controls/SensorItem.cs       one sensor: tag + gauge + value (port of SensorItem.qml)
