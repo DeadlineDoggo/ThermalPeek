@@ -259,6 +259,14 @@
                             <TextBlock Style="{StaticResource Label}" Text="Tray icon style" />
                             <ComboBox x:Name="TrayModeBox" SelectedValue="{Binding TrayMode}" />
                         </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4">
+                            <TextBlock Style="{StaticResource Label}" Text="Hardware icon fill" />
+                            <ComboBox x:Name="TrayFillDirectionBox" SelectedValue="{Binding TrayFillDirection}" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" Margin="0,4">
+                            <CheckBox Content="Show tag as separate icon" IsChecked="{Binding TrayShowTag}" Margin="0,0,16,0" />
+                            <ComboBox x:Name="TrayTagPositionBox" SelectedValue="{Binding TrayTagPosition}" MinWidth="120" />
+                        </StackPanel>
                         <CheckBox Content="Dark background plate (better contrast on a light taskbar)" IsChecked="{Binding TrayBackground}" />
                         <TextBlock Style="{StaticResource Hint}"
                                    Text="New tray icons start hidden in the overflow (^). To keep them visible: Settings → Personalization → Taskbar → Other system tray icons → turn on ThermalPeek, or drag them onto the taskbar." />

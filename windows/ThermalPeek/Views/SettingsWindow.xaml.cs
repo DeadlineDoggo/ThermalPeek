@@ -40,6 +40,9 @@ public partial class SettingsWindow : Window
         DesktopModeBox.ItemsSource = new[] { KV("graph", "Temperature graph"), KV("grid", "Gauge grid") };
         TrayModeBox.ItemsSource = new[] { KV("text", "Number in level colour"), KV("circle", "Circle gauge"), KV("bar", "Number with bar"), KV("fire", "Fire icon"), KV("icon", "Hardware icon") };
 
+        TrayTagPositionBox.ItemsSource = new[] { KV("left", "Before value"), KV("right", "After value") };
+        TrayFillDirectionBox.ItemsSource = new[] { KV("up", "Bottom to top"), KV("side", "Left to right") };
+
         string[] names = ["Level 1 (below 1st)", "Level 2", "Level 3", "Level 4", "Level 5 (above 4th)"];
         for (int i = 0; i < 5; i++) levels.Add(new LevelRow { Label = names[i], Color = work.LevelColors[i] });
         LevelRows.ItemsSource = levels;

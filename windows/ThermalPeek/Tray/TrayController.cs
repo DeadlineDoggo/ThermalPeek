@@ -12,7 +12,7 @@ public sealed class TrayController : IDisposable
     readonly ContextMenuStrip menu = new();
     readonly ToolStripMenuItem barItem, desktopItem;
     readonly NotifyIcon appIcon;
-    readonly List<(string Id, NotifyIcon Icon)> sensorIcons = [];
+    readonly List<(string Id, NotifyIcon Value, NotifyIcon? Tag)> sensorIcons = [];
     string signature = "";
 
     public TrayController(App app)
@@ -49,12 +49,20 @@ public sealed class TrayController : IDisposable
 
         // Re-create only when the list or order changes: Windows remembers which icons the user
         // pinned to the taskbar, and new icons may land in the overflow again
-        var sig = string.Join("|", wanted.Select(e => e.SensorId));
+        var tagFirst = cfg.TrayTagPosition != "right";
+        var sig = $"{cfg.TrayShowTag}/{tagFirst}/" + string.Join("|", wanted.Select(e => e.SensorId));
         if (sig != signature)
         {
-            foreach (var (_, icon) in sensorIcons) Dispose(icon);
+            foreach (var (_, value, tagIcon) in sensorIcons) { Dispose(value); if (tagIcon != null) Dispose(tagIcon); }
             sensorIcons.Clear();
-            foreach (var e in wanted) sensorIcons.Add((e.SensorId, Create(e.Name)));
+            foreach (var e in wanted)
+            {
+                NotifyIcon? t = null, v;
+                if (cfg.TrayShowTag && tagFirst) t = Create(e.Name);
+                v = Create(e.Name);
+                if (cfg.TrayShowTag && !tagFirst) t = Create(e.Name);
+                sensorIcons.Add((e.SensorId, v, t));
+            }
             signature = sig;
         }
 
@@ -62,21 +70,31 @@ public sealed class TrayController : IDisposable
         for (int i = 0; i < wanted.Count; i++)
         {
             var e = wanted[i];
-            var icon = sensorIcons[i].Icon;
+            var (_, icon, tagIcon) = sensorIcons[i];
             svc.Current.TryGetValue(e.SensorId, out var info);
             var r = new Reading(info?.Celsius ?? double.NaN, cfg);
             if (!r.Valid)
             {
                 icon.Visible = false;
+                if (tagIcon != null) tagIcon.Visible = false;
                 continue;
             }
             var glyph = e.Icon is "auto" or "" ? Tags.AutoIcon(info!) : e.Icon;
             var tag = e.Tag.Length > 0 ? e.Tag : Tags.AutoTag(info!);
+            var tip = Trim($"{tag}  {r.Text}\n{info!.FullName}");
             var old = icon.Icon;
             icon.Icon = TrayIconRenderer.Render(cfg, r, glyph);
             old?.Dispose();
-            icon.Text = Trim($"{tag}  {r.Text}\n{info!.FullName}");
+            icon.Text = tip;
             icon.Visible = true;
+            if (tagIcon != null)
+            {
+                var oldTag = tagIcon.Icon;
+                tagIcon.Icon = TrayIconRenderer.RenderTag(cfg, tag);
+                oldTag?.Dispose();
+                tagIcon.Text = tip;
+                tagIcon.Visible = true;
+            }
             anyVisible = true;
         }
 
@@ -98,7 +116,7 @@ public sealed class TrayController : IDisposable
 
     public void Dispose()
     {
-        foreach (var (_, icon) in sensorIcons) Dispose(icon);
+        foreach (var (_, value, tagIcon) in sensorIcons) { Dispose(value); if (tagIcon != null) Dispose(tagIcon); }
         Dispose(appIcon);
         menu.Dispose();
     }

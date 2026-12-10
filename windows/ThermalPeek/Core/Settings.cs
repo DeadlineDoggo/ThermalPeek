@@ -48,6 +48,9 @@ public sealed class Settings
     // ---- Windows only ----
     public bool TrayIcons { get; set; } = true;            // one notification-area icon per sensor
     public string TrayMode { get; set; } = "text";         // text, circle, bar, fire, icon
+    public bool TrayShowTag { get; set; } = true;          // show the sensor tag (CPU, GPU …) as its own tray icon
+    public string TrayTagPosition { get; set; } = "left";  // left = tag icon before the value icon, right = after
+    public string TrayFillDirection { get; set; } = "up";  // up, side (hardware icon mode)
     public bool TrayBackground { get; set; } = false;      // dark rounded plate behind the tray icon
     public bool ShowBar { get; set; } = true;              // floating bar (the "panel")
     public bool BarVertical { get; set; } = false;

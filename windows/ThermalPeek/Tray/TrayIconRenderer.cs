@@ -29,34 +29,76 @@ public static partial class TrayIconRenderer
     public static Drawing.Icon RenderAt(int size, Settings cfg, Reading r, string glyph) =>
         Render(size, dc => Draw(dc, size, cfg, r, glyph));
 
+    // The sensor tag (CPU, GPU …) as an icon of its own, placed next to the value icon
+    public static Drawing.Icon RenderTag(Settings cfg, string tag)
+    {
+        var n = IconSize;
+        return Render(n, dc =>
+        {
+            if (cfg.TrayBackground)
+                dc.DrawRoundedRectangle(Look.Brush(Color.FromRgb(0x20, 0x20, 0x20), 0.9), null, new Rect(0, 0, n, n), n * 0.18, n * 0.18);
+            DrawTagText(dc, tag, TextColor(cfg), n);
+        });
+    }
+
+    // Full-height letters; long tags are squeezed horizontally (down to 55 %) before the font shrinks
+    static void DrawTagText(DrawingContext dc, string s, Color color, int n)
+    {
+        double size = n * 1.15;
+        FormattedText t;
+        double sx;
+        while (true)
+        {
+            t = new FormattedText(s, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Look.Bold, size,
+                Look.Brush(color), null, TextFormattingMode.Display, 1.0);
+            sx = Math.Min(1.0, n / Math.Max(1, t.Width));
+            if ((sx >= 0.55 && t.Extent <= n + 1) || size <= 6) break;
+            size -= 0.5;
+        }
+        sx = Math.Min(1.0, n / Math.Max(1, t.Width));
+        var inkTop = t.Height + t.OverhangAfter - t.Extent;
+        var y = (n - t.Extent) / 2 - inkTop;
+        var w = t.Width * sx;
+        dc.PushTransform(new ScaleTransform(sx, 1.0, 0, 0));
+        dc.DrawText(t, new Point(Math.Round((n - w) / 2) / sx, Math.Round(y)));
+        dc.Pop();
+    }
+
+    static Color TextColor(Settings cfg) => cfg.UseCustomTextColor ? Look.Parse(cfg.TextColor, Colors.White)
+        : SystemIntegration.TaskbarLight && !cfg.TrayBackground ? Color.FromRgb(0x1b, 0x1b, 0x1b) : Colors.White;
+
     // The app's own icon (shown when no sensor icon is visible)
     public static Drawing.Icon AppIcon() => Render(IconSize, dc => Shapes.DrawFire(dc, 4, new Rect(0, 0, IconSize, IconSize)));
 
     static void Draw(DrawingContext dc, int n, Settings cfg, Reading r, string glyph)
     {
-        var fg = cfg.UseCustomTextColor ? Look.Parse(cfg.TextColor, Colors.White)
-            : SystemIntegration.TaskbarLight && !cfg.TrayBackground ? Color.FromRgb(0x1b, 0x1b, 0x1b) : Colors.White;
+        var fg = TextColor(cfg);
         var level = Look.Brush(r.LevelColor);
         var track = Look.Brush(fg, 0.25);
-        var box = new Rect(0, 0, n, n);
+        var full = new Rect(0, 0, n, n);
 
         if (cfg.TrayBackground)
-            dc.DrawRoundedRectangle(Look.Brush(Color.FromRgb(0x20, 0x20, 0x20), 0.9), null, box, n * 0.18, n * 0.18);
+            dc.DrawRoundedRectangle(Look.Brush(Color.FromRgb(0x20, 0x20, 0x20), 0.9), null, full, n * 0.18, n * 0.18);
+
+        var box = full;
 
         switch (cfg.TrayMode)
         {
             case "circle":
             {
-                var lw = Math.Max(1.5, n * 0.11);
-                Shapes.DrawArc(dc, new Point(n / 2.0, n / 2.0), n / 2.0 - lw / 2, lw, r.Fraction, track, level);
-                DrawFitted(dc, r.Number, fg, new Rect(lw * 0.7, lw * 0.7, n - 1.4 * lw, n - 1.4 * lw), 0.7);
+                var d = Math.Min(box.Width, box.Height);
+                var o = new Point(box.X + box.Width / 2, box.Y + box.Height / 2);
+                var lw = Math.Max(1.5, d * 0.11);
+                Shapes.DrawArc(dc, o, d / 2.0 - lw / 2, lw, r.Fraction, track, level);
+                var inner = d - 1.4 * lw;
+                DrawFitted(dc, r.Number, fg, new Rect(o.X - inner / 2, o.Y - inner / 2, inner, inner), 0.7);
                 break;
             }
             case "bar":
             {
-                var bh = Math.Max(2, Math.Round(n * 0.16));
-                DrawFitted(dc, r.Number, fg, new Rect(0, 0, n, n - bh - 1), 0.95);
-                Shapes.DrawBar(dc, new Rect(0.5, n - bh, n - 1, bh), r.Fraction, track, level);
+                var bh = Math.Max(2, Math.Round(box.Height * 0.16));
+                DrawFitted(dc, r.Number, fg, new Rect(box.X, box.Y, box.Width, box.Height - bh - 1), 0.95);
+                Shapes.DrawBar(dc, new Rect(box.X + 0.5, box.Bottom - bh, box.Width - 1, bh), r.Fraction, track, level);
                 break;
             }
             case "fire":
@@ -65,9 +107,10 @@ public static partial class TrayIconRenderer
             case "icon":
             {
                 var a = Shapes.Aspect(glyph);
-                double w = a >= 1 ? n : n * a, h = a >= 1 ? n / a : n;
-                var gb = new Rect((n - w) / 2, (n - h) / 2, w, h);
-                Shapes.DrawGlyph(dc, glyph, gb, Look.Brush(Look.Parse(cfg.IconColor, Colors.Gray)), Look.Brush(r.FillColor), r.Fraction, cfg.FillDirection != "side");
+                double w = a >= 1 ? box.Width : box.Height * a, h = a >= 1 ? box.Width / a : box.Height;
+                if (h > box.Height) { w *= box.Height / h; h = box.Height; }
+                var gb = new Rect(box.X + (box.Width - w) / 2, box.Y + (box.Height - h) / 2, w, h);
+                Shapes.DrawGlyph(dc, glyph, gb, Look.Brush(Look.Parse(cfg.IconColor, Colors.Gray)), Look.Brush(r.FillColor), r.Fraction, cfg.TrayFillDirection != "side");
                 break;
             }
             default: // text: just the number in the level colour
