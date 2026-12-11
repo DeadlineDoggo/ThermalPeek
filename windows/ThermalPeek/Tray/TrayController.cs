@@ -25,7 +25,8 @@ public sealed class TrayController : IDisposable
         menu.Items.Add(barItem);
         menu.Items.Add(desktopItem);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Exit", null, (_, _) => app.Quit());
+        var quit = menu.Items.Add(System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "sk" ? "Ukončiť" : "Quit", null, (_, _) => app.Quit());
+        quit.ForeColor = System.Drawing.Color.FromArgb(0xda, 0x44, 0x53);
         menu.Opening += (_, _) =>
         {
             barItem.Checked = app.Settings.ShowBar;

@@ -19,6 +19,18 @@ PlasmoidItem {
     toolTipMainText: "Thermal Peek"
     toolTipSubText: sensors.length ? sensors.map(s => (s.tag ? s.tag + " – " : "") + s.name).join("\n") : i18n("No sensors selected. Right-click → Configure…")
 
+    // Right-click → Quit (red): removes the widget from the panel or desktop. A Plasma widget has no
+    // process of its own (it lives inside plasmashell), so removing it is what stops it. Plasma shows
+    // its usual "widget removed" notification with Undo.
+    Plasmoid.contextualActions: [
+        PlasmaCore.Action {
+            text: Qt.locale().name.startsWith("sk") ? "Ukončiť" : i18n("Quit")
+            // a menu item's text cannot be coloured, so the icon carries the red
+            icon.name: decodeURIComponent(Qt.resolvedUrl("../icons/quit.svg").toString().replace(/^file:\/\//, ""))
+            onTriggered: Plasmoid.internalAction("remove").trigger()
+        }
+    ]
+
     // Panel thickness comes from the panel itself (root), never from our own content: no size loop.
     readonly property real thickness: horizontal ? root.height : root.width
 

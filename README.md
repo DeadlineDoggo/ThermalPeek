@@ -103,6 +103,8 @@ systemctl --user restart plasma-plasmashell.service
    - **Desktop:** graph or grid view, graph history length, grid columns.
    - **Logging:** opt in to journal entries for dangerous temperatures (limit and repeat interval).
    - **Appearance:** display mode, tag position, spacing, colours, thresholds and range.
+4. Right-click the widget → **Quit** (red, *Ukončiť* in Slovak) removes it from the panel. Plasma
+   offers **Undo** in the notification that follows.
 
 Changes made on the *Sensors* page need **Apply** before they appear on the *Order* page.
 
